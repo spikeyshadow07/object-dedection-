@@ -1,4 +1,0 @@
-frame,track_id,class,cx,cy,dx,dy,distance_px,angle_deg,direction,speed_px_s
-0,1,car,25.00,70.00,0.00,0.00,0.00,0.0,Stationary,0.00
-1,1,car,35.00,70.00,10.00,0.00,10.00,0.0,E,30.00
-2,1,car,45.00,70.00,10.00,0.00,10.00,0.0,E,51.00
