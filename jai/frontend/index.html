@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VISIONTRACK AI — Object-Specific Movement Detection &amp; Tracking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <!-- Full-Screen Background Traffic Video Landing Page -->
+  <section id="landingPage" class="vt-landing">
+    <video id="landingVideo" src="/static/demo.mp4" autoplay muted loop playsinline preload="auto"></video>
+    <canvas id="landingCanvas" width="640" height="360"></canvas>
+    <div class="vt-landing-scrim" aria-hidden="true"></div>
+
+    <div class="vt-landing-overlay">
+      <header class="vt-landing-top">
+        <div class="vt-landing-brand">
+          <div class="vt-logo-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+              <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+              <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+              <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 5v2M12 17v2M5 12h2M17 12h2" />
+            </svg>
+          </div>
+          <div>
+            <div class="vt-brand-name">VISIONTRACK <span class="vt-accent-cyan">AI</span></div>
+            <div class="vt-brand-sub">Object-Specific Movement Detection &amp; Tracking</div>
+          </div>
+        </div>
+
+        <div class="vt-landing-nav">
+          <span class="vt-live-badge"><span class="vt-live-dot"></span> LIVE TRAFFIC FEED · YOLO11 + BYTETRACK</span>
+          <button id="landingPlayBtn" class="vt-btn vt-btn-ghost vt-btn-sm" type="button">Pause</button>
+          <button id="landingTopEnterBtn" class="vt-btn vt-btn-primary vt-btn-sm" type="button">Open Dashboard</button>
+        </div>
+      </header>
+
+      <div class="vt-landing-bottom">
+        <div class="vt-landing-glass vt-landing-hero">
+          <span class="vt-pill-tag">COMPUTER VISION ANALYTICS PLATFORM</span>
+          <h1>Track single-object motion across live traffic footage.</h1>
+          <p>
+            Detect vehicles, pedestrians, and drones with YOLO11 &amp; ByteTrack, click any moving object directly on the video to isolate it in <strong class="vt-text-orange">Orange</strong>, and analyze real-time displacement, speed, and 2D trajectories.
+          </p>
+          <div class="vt-btn-row">
+            <button id="landingEnterDashBtn" class="vt-btn vt-btn-primary" type="button">
+              <span data-icon="layout-dashboard"></span> Enter Dashboard
+            </button>
+            <button id="landingStartTrackBtn" class="vt-btn vt-btn-orange" type="button">
+              <span data-icon="crosshair"></span> Object Tracking
+            </button>
+            <button id="landingUploadBtn" class="vt-btn vt-btn-cyan" type="button">
+              <span data-icon="upload-cloud"></span> Upload Video
+            </button>
+          </div>
+        </div>
+
+        <div class="vt-landing-glass vt-landing-telemetry">
+          <div class="vt-card-head">
+            <div>
+              <h3>Live Background Telemetry</h3>
+              <span id="landingObjInfo" class="vt-muted-sm">Click any vehicle in the background traffic video</span>
+            </div>
+            <span id="landingTargetPill" class="vt-badge-soft vt-badge-orange">ID 1</span>
+          </div>
+          <canvas id="landingSpeedChart" width="360" height="82"></canvas>
+          <div id="landingChips" class="vt-chip-bar vt-mt-8"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="vtShell" class="vt-shell hidden">
+    <!-- Fixed Left Sidebar -->
+    <aside id="vtSidebar" class="vt-sidebar" aria-label="Primary Navigation">
+      <div id="sidebarBrandBtn" class="vt-brand vt-brand-clickable" title="Back to Landing Page" role="button" tabindex="0">
+        <div class="vt-logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+            <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+            <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+            <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 5v2M12 17v2M5 12h2M17 12h2" />
+          </svg>
+        </div>
+        <div class="vt-brand-text">
+          <span class="vt-brand-name">VISIONTRACK <span class="vt-accent-cyan">AI</span></span>
+          <span class="vt-brand-sub">CV Motion Analytics</span>
+        </div>
+      </div>
+
+      <nav class="vt-nav" id="vtNav">
+        <button class="vt-nav-item active" data-screen="dashboard" type="button">
+          <span class="vt-nav-icon" data-icon="layout-dashboard"></span>
+          <span>Dashboard</span>
+        </button>
+        <button class="vt-nav-item" data-screen="upload" type="button">
+          <span class="vt-nav-icon" data-icon="upload-cloud"></span>
+          <span>Video Upload</span>
+        </button>
+        <button class="vt-nav-item" data-screen="detection" type="button">
+          <span class="vt-nav-icon" data-icon="scan"></span>
+          <span>Object Detection</span>
+        </button>
+        <button class="vt-nav-item" data-screen="tracking" type="button">
+          <span class="vt-nav-icon" data-icon="crosshair"></span>
+          <span>Object Tracking</span>
+        </button>
+        <button class="vt-nav-item" data-screen="analysis" type="button">
+          <span class="vt-nav-icon" data-icon="activity"></span>
+          <span>Movement Analysis</span>
+        </button>
+        <button class="vt-nav-item" data-screen="trajectory" type="button">
+          <span class="vt-nav-icon" data-icon="route"></span>
+          <span>Trajectory Visualization</span>
+        </button>
+        <button class="vt-nav-item" data-screen="reports" type="button">
+          <span class="vt-nav-icon" data-icon="file-bar-chart"></span>
+          <span>Reports &amp; Evaluation</span>
+        </button>
+        <button class="vt-nav-item" data-screen="settings" type="button">
+          <span class="vt-nav-icon" data-icon="settings"></span>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="vt-sidebar-footer">
+        <div class="vt-engine-card">
+          <div class="vt-engine-row">
+            <span class="vt-dot-green"></span>
+            <span id="sidebarEngineText">YOLO11 + ByteTrack</span>
+          </div>
+          <small id="sidebarSessionText">Active Dataset: Hangzhou Sample</small>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="vt-workspace">
+      <!-- Top Navigation Bar -->
+      <header class="vt-topbar">
+        <div class="vt-topbar-left">
+          <button id="sidebarToggleBtn" class="vt-icon-btn vt-mobile-only" type="button" aria-label="Toggle Sidebar">
+            <span data-icon="menu"></span>
+          </button>
+          <div>
+            <h1 id="topPageTitle" class="vt-page-title">Dashboard</h1>
+            <p id="topPageSubtitle" class="vt-page-subtitle">System overview, active detections, and recent tracking runs</p>
+          </div>
+        </div>
+
+        <div class="vt-topbar-right">
+          <div id="topStatusPill" class="vt-status-pill">
+            <span class="vt-status-dot"></span>
+            <span id="topStatusText">Engine Ready</span>
+          </div>
+
+          <div class="vt-notif-wrap">
+            <button id="notifBtn" class="vt-icon-btn" type="button" aria-label="Notifications">
+              <span data-icon="bell"></span>
+              <span id="notifBadge" class="vt-notif-badge">3</span>
+            </button>
+            <div id="notifDropdown" class="vt-notif-dropdown hidden" role="menu">
+              <div class="vt-notif-header">
+                <strong>System Notifications</strong>
+                <button id="clearNotifBtn" class="vt-link-btn" type="button">Mark read</button>
+              </div>
+              <div id="notifList" class="vt-notif-list"></div>
+            </div>
+          </div>
+
+          <div class="vt-profile-chip">
+            <div class="vt-avatar">CV</div>
+            <div class="vt-profile-meta">
+              <strong>Research Lead</strong>
+              <span>Computer Vision Lab</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Global Toast / Error Banner -->
+      <div id="vtAlertBanner" class="vt-alert hidden" role="alert">
+        <span class="vt-alert-icon" data-icon="alert-circle"></span>
+        <span id="vtAlertMessage"></span>
+        <button id="vtAlertClose" class="vt-link-btn" type="button">Dismiss</button>
+      </div>
+
+      <main class="vt-main">
+        <!-- SCREEN 1: DASHBOARD -->
+        <section id="screen-dashboard" class="vt-screen active">
+          <div class="vt-kpi-grid">
+            <div class="vt-card vt-kpi-card">
+              <div class="vt-kpi-top">
+                <span class="vt-kpi-label">Total Objects Detected</span>
+                <span class="vt-kpi-icon vt-bg-green" data-icon="boxes"></span>
+              </div>
+              <div id="dashTotalObjects" class="vt-kpi-value">--</div>
+              <div id="dashTotalSub" class="vt-kpi-meta">Across active video frames</div>
+            </div>
+
+            <div class="vt-card vt-kpi-card">
+              <div class="vt-kpi-top">
+                <span class="vt-kpi-label">Active Tracking IDs</span>
+                <span class="vt-kpi-icon vt-bg-cyan" data-icon="hash"></span>
+              </div>
+              <div id="dashActiveIds" class="vt-kpi-value">--</div>
+              <div id="dashActiveSub" class="vt-kpi-meta">Unique persistent ByteTrack IDs</div>
+            </div>
+
+            <div class="vt-card vt-kpi-card">
+              <div class="vt-kpi-top">
+                <span class="vt-kpi-label">Selected Object</span>
+                <span class="vt-kpi-icon vt-bg-orange" data-icon="target"></span>
+              </div>
+              <div id="dashSelectedObj" class="vt-kpi-value vt-text-orange">--</div>
+              <div id="dashSelectedSub" class="vt-kpi-meta">Isolated target for kinematics</div>
+            </div>
+
+            <div class="vt-card vt-kpi-card">
+              <div class="vt-kpi-top">
+                <span class="vt-kpi-label">Processing Status</span>
+                <span class="vt-kpi-icon vt-bg-blue" data-icon="cpu"></span>
+              </div>
+              <div id="dashProcStatus" class="vt-kpi-value">--</div>
+              <div id="dashProcSub" class="vt-kpi-meta">OpenCV + YOLO11 Pipeline</div>
+            </div>
+          </div>
+
+          <div class="vt-dash-hero vt-card">
+            <div class="vt-dash-hero-text">
+              <span class="vt-pill-tag">ACTIVE WORKSPACE</span>
+              <h2>Object-Specific Movement Detection &amp; Tracking</h2>
+              <p>Upload a video or inspect the live Hangzhou traffic feed, isolate a target ID in orange, and analyze velocity, heading, and 2D trajectory in real time.</p>
+              <div class="vt-btn-row">
+                <button id="dashQuickUploadBtn" class="vt-btn vt-btn-primary" type="button">
+                  <span data-icon="upload-cloud"></span> Quick Upload Video
+                </button>
+                <button id="dashGoTrackBtn" class="vt-btn vt-btn-cyan" type="button">
+                  <span data-icon="crosshair"></span> Open Object Tracking
+                </button>
+                <button id="dashRunDemoBtn" class="vt-btn vt-btn-ghost" type="button">
+                  <span data-icon="play"></span> Sync Live Backend Demo
+                </button>
+              </div>
+            </div>
+            <div class="vt-dash-perf">
+              <div class="vt-card-head">
+                <h3>System Performance Overview</h3>
+                <span class="vt-badge-soft vt-badge-cyan">Real-Time Ready</span>
+              </div>
+              <div class="vt-perf-list">
+                <div class="vt-perf-item">
+                  <span>Detector Weights</span>
+                  <strong id="perfModelWeights">yolo11n.pt</strong>
+                </div>
+                <div class="vt-perf-item">
+                  <span>Multi-Object Tracker</span>
+                  <strong id="perfTrackerType">ByteTrack</strong>
+                </div>
+                <div class="vt-perf-item">
+                  <span>Frame Resolution</span>
+                  <strong id="perfResolution">640 × 360 @ 25 fps</strong>
+                </div>
+                <div class="vt-perf-item">
+                  <span>Backend Endpoints</span>
+                  <strong id="perfBackendState">Connected (FastAPI)</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="vt-grid-2">
+            <div class="vt-card">
+              <div class="vt-card-head">
+                <h3>Object Category Distribution</h3>
+                <span class="vt-muted-sm">Detected classes in active footage</span>
+              </div>
+              <canvas id="dashDistChart" width="520" height="230"></canvas>
+            </div>
+
+            <div class="vt-card">
+              <div class="vt-card-head">
+                <h3>Recent Tracking Activity</h3>
+                <span class="vt-muted-sm">Target isolation &amp; motion events</span>
+              </div>
+              <div id="dashActivityFeed" class="vt-activity-list"></div>
+            </div>
+          </div>
+
+          <div class="vt-card">
+            <div class="vt-card-head">
+              <h3>Recent Video Processing History</h3>
+              <span class="vt-muted-sm">Telemetry logs &amp; exported artifacts from <code>outputs/</code></span>
+            </div>
+            <div class="vt-table-wrap">
+              <table class="vt-table">
+                <thead>
+                  <tr>
+                    <th>Session / Clip</th>
+                    <th>Target ID</th>
+                    <th>Category</th>
+                    <th>Frames</th>
+                    <th>Avg Speed</th>
+                    <th>Artifacts</th>
+                  </tr>
+                </thead>
+                <tbody id="dashHistoryBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SCREEN 2: VIDEO UPLOAD -->
+        <section id="screen-upload" class="vt-screen">
+          <div class="vt-grid-upload">
+            <div class="vt-card">
+              <div class="vt-card-head">
+                <h3>Upload Video Footage</h3>
+                <span class="vt-badge-soft vt-badge-blue">MP4 · AVI · MOV</span>
+              </div>
+
+              <label for="uploadFileInput" id="uploadDropzone" class="vt-dropzone">
+                <input id="uploadFileInput" type="file" accept=".mp4,.avi,.mov,video/*" hidden />
+                <div class="vt-dropzone-icon" data-icon="upload-cloud"></div>
+                <div class="vt-dropzone-title">Drag &amp; drop a video file here</div>
+                <p class="vt-dropzone-hint">Supports MP4, AVI, and MOV containers for YOLO + ByteTrack analysis</p>
+                <span class="vt-btn vt-btn-primary vt-mt-12">Upload Video</span>
+              </label>
+
+              <div class="vt-form-grid vt-mt-16">
+                <div class="vt-field">
+                  <label for="datasetSelect">Dataset Selection (Prototype / Sample Presets)</label>
+                  <select id="datasetSelect" class="vt-select">
+                    <option value="hangzhou">Hangzhou Intersection Traffic (Real Video · 640×360 · 25 FPS)</option>
+                    <option value="pedestrian">MOT17 Pedestrian Crossing (Benchmark Profile)</option>
+                    <option value="aerial">VisDrone Aerial Drone Surveillance (Benchmark Profile)</option>
+                  </select>
+                </div>
+
+                <div class="vt-field">
+                  <label for="uploadResSelect">Target Resize Resolution</label>
+                  <select id="uploadResSelect" class="vt-select">
+                    <option value="1280x720" selected>1280 × 720 (HD)</option>
+                    <option value="960x540">960 × 540</option>
+                    <option value="640x360">640 × 360 (Fast)</option>
+                    <option value="0x0">Original Resolution</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="vt-toggle-row vt-mt-12">
+                <label class="vt-check">
+                  <input id="uploadDenoise" type="checkbox" />
+                  <span>Gaussian Pre-Frame Denoise</span>
+                </label>
+                <label class="vt-check">
+                  <input id="uploadContrast" type="checkbox" />
+                  <span>CLAHE Contrast Normalization</span>
+                </label>
+              </div>
+
+              <div class="vt-btn-row vt-mt-16">
+                <button id="startProcessingBtn" class="vt-btn vt-btn-primary" type="button">
+                  <span data-icon="play"></span> Start Processing
+                </button>
+                <button id="loadDatasetBtn" class="vt-btn vt-btn-ghost" type="button">
+                  Load Selected Dataset
+                </button>
+              </div>
+              <div id="uploadProgressWrap" class="vt-progress-wrap hidden">
+                <div class="vt-progress-bar"><div id="uploadProgressFill" class="vt-progress-fill"></div></div>
+                <span id="uploadProgressText" class="vt-muted-sm">Uploading &amp; initializing YOLO11...</span>
+              </div>
+            </div>
+
+            <div class="vt-card">
+              <div class="vt-card-head">
+                <h3>Video Preview &amp; Metadata</h3>
+                <span id="uploadSourceBadge" class="vt-badge-soft vt-badge-cyan">Sample Loaded</span>
+              </div>
+
+              <div class="vt-video-box">
+                <video id="uploadPreviewVideo" src="/static/demo.mp4" controls muted playsinline></video>
+              </div>
+
+              <div class="vt-meta-grid vt-mt-16">
+                <div class="vt-meta-tile">
+                  <span>Source Name</span>
+                  <strong id="uploadMetaName">Hangzhou Traffic Demo</strong>
+                </div>
+                <div class="vt-meta-tile">
+                  <span>Duration</span>
+                  <strong id="uploadMetaDuration">30.0 s</strong>
+                </div>
+                <div class="vt-meta-tile">
+                  <span>Resolution</span>
+                  <strong id="uploadMetaRes">640 × 360</strong>
+                </div>
+                <div class="vt-meta-tile">
+                  <span>Frame Rate</span>
+                  <strong id="uploadMetaFps">25.0 FPS</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SCREEN 3: OBJECT DETECTION -->
+        <section id="screen-detection" class="vt-screen">
+          <div class="vt-grid-detection">
+            <div class="vt-card">
+              <div class="vt-card-head">
+                <div>
+                  <h3>YOLO Multi-Object Detection Overlay</h3>
+                  <span class="vt-muted-sm">Selected object highlighted in <strong class="vt-text-orange">Orange</strong> · Others in <strong class="vt-text-green">Green</strong></span>
+                </div>
+                <div class="vt-btn-row">
+                  <button id="detPlayPauseBtn" class="vt-btn vt-btn-ghost vt-btn-sm" type="button">Pause</button>
+                  <button id="detGoTrackBtn" class="vt-btn vt-btn-primary vt-btn-sm" type="button">Go to Tracking</button>
+                </div>
+              </div>
+
+              <div class="vt-player-stage">
+                <video id="detVideo" src="/static/demo.mp4" autoplay muted loop playsinline></video>
+                <canvas id="detCanvas" width="640" height="360"></canvas>
+              </div>
+
+              <div id="detCategoryCounts" class="vt-chip-bar vt-mt-12"></div>
+            </div>
+
+            <div class="vt-card">
+              <div class="vt-card-head">
+                <h3>Detection Settings</h3>
+                <span class="vt-badge-soft vt-badge-green">YOLO11n</span>
+              </div>
+
+              <div class="vt-settings-stack">
+                <div class="vt-range-field">
+                  <div class="vt-range-head">
+                    <label for="detConfSlider">Confidence Threshold</label>
+                    <strong id="detConfVal">40%</strong>
+                  </div>
+                  <input id="detConfSlider" type="range" min="15" max="90" value="40" />
+                </div>
+
+                <div class="vt-range-field">
+                  <div class="vt-range-head">
+                    <label for="detIouSlider">NMS IoU Threshold</label>
+                    <strong id="detIouVal">50%</strong>
+                  </div>
+                  <input id="detIouSlider" type="range" min="20" max="85" value="50" />
+                </div>
+
+                <div class="vt-field">
+                  <label>Active Category Filters</label>
+                  <div id="detClassFilters" class="vt-class-toggles"></div>
+                </div>
+
+                <div class="vt-toggle-row">
+                  <label class="vt-check">
+                    <input id="detShowConfToggle" type="checkbox" checked />
+                    <span>Show Confidence %</span>
+                  </label>
+                  <label class="vt-check">
+                    <input id="detShowIdsToggle" type="checkbox" checked />
+                    <span>Show Tracking IDs</span>
+                  </label>
+                </div>
+
+                <button id="detApplyBtn" class="vt-btn vt-btn-primary vt-mt-8" type="button">
+                  Apply Detection Settings
+                </button>
+              </div>
+
+              <div class="vt-divider"></div>
+              <h4 class="vt-subhead">Live Frame Detections</h4>
+              <div id="detTableMini" class="vt-mini-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SCREEN 4: OBJECT TRACKING (MOST IMPORTANT) -->
+        <section id="screen-tracking" class="vt-screen">
+          <div class="vt-grid-tracking">
+            <!-- Left Section: Large Player & Controls -->
+            <div class="vt-card">
+              <div class="vt-card-head">
+                <div>
+                  <h3>Interactive Object Tracking Viewport</h3>
+                  <span id="trkModeSubtitle" class="vt-muted-sm">Click any object box or select an ID from the right panel to isolate in Orange</span>
+                </div>
+                <div class="vt-btn-row">
+                  <span id="trkActiveBadge" class="vt-badge-soft vt-badge-orange">Selected: ID 1</span>
+                  <button id="trkStopBackendBtn" class="vt-btn vt-btn-ghost vt-btn-sm hidden" type="button">Return to Interactive Player</button>
+                </div>
+              </div>
+
+              <div class="vt-player-stage" id="trkPlayerStage">
+                <video id="trkVideo" src="/static/demo.mp4" autoplay muted loop playsinline></video>
+                <canvas id="trkCanvas" width="640" height="360"></canvas>
+                <img id="trkLiveMjpeg" class="vt-live-mjpeg hidden" alt="Live YOLO Backend MJPEG Stream" />
+              </div>
+
+              <!-- Video Timeline & Playback Controls -->
+              <div class="vt-timeline-bar">
+                <input id="trkTimeline" type="range" min="0" max="749" value="0" />
+                <div class="vt-timeline-meta">
+                  <span id="trkFrameCounter">Frame 1 / 750</span>
+                  <span id="trkTimeCounter">00:00.0 / 00:30.0</span>
+                </div>
+              </div>
+
+              <div class="vt-transport-row">
+                <div class="vt-btn-row">
+                  <button id="trkPlayBtn" class="vt-btn vt-btn-primary vt-btn-sm" type="button">
+                    <span data-icon="play"></span> Play
+                  </button>
+                  <button id="trkPauseBtn" class="vt-btn vt-btn-ghost vt-btn-sm" type="button">
+                    <span data-icon="pause"></span> Pause
+                  </button>
+                  <button id="trkStopBtn" class="vt-btn vt-btn-ghost vt-btn-sm" type="button">
+                    <span data-icon="square"></span> Stop
+                  </button>
+                  <button id="trkPrevFrameBtn" class="vt-btn vt-btn-ghost vt-btn-sm" type="button">
+                    <span data-icon="step-back"></span> Prev Frame
+                  </button>
+                  <button id="trkNextFrameBtn" class="vt-btn vt-btn-ghost vt-btn-sm" type="button">
+                    <span data-icon="step-forward"></span> Next Frame
+                  </button>
+                </div>
+
+                <div class="vt-live-mini-telemetry">
+                  <span>Speed: <strong id="trkSpeedReadout">0.0 px/s</strong></span>
+                  <span>Heading: <strong id="trkHeadingReadout">Stationary</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Section: Detected Objects Table + Track Selected Button -->
+            <div class="vt-card vt-tracking-panel">
+              <div class="vt-card-head">
+                <div>
+                  <h3>Detected Objects</h3>
+                  <span class="vt-muted-sm">Select an ID to isolate &amp; track</span>
+                </div>
+                <span id="trkObjCountPill" class="vt-badge-soft vt-badge-cyan">0 Objects</span>
+              </div>
+
+              <div class="vt-table-wrap vt-table-scroll">
+                <table class="vt-table">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Category</th>
+                      <th>Status</th>
+                      <th>Conf.</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="trkObjectsBody"></tbody>
+                </table>
+              </div>
+
+              <div class="vt-selected-preview">
+                <div class="vt-selected-meta">
+                  <span class="vt-muted-sm">Isolated Target</span>
+                  <strong id="trkSelectedTitle" class="vt-text-orange">ID 1 · Car</strong>
+                  <span id="trkSelectedCoords" class="vt-muted-sm">Center: -- , --</span>
+                </div>
+                <img id="trkCropImg" class="vt-crop-thumb hidden" alt="Isolated Target Crop" />
+              </div>
+
+              <button id="trackSelectedBtn" class="vt-btn vt-btn-orange vt-btn-full" type="button">
+                <span data-icon="crosshair"></span> Track Selected Object
+              </button>
+              <p class="vt-helper-note">
+                Runs live Python OpenCV + YOLO11 + ByteTrack backend isolation on the chosen target ID and streams telemetry to Movement Analysis &amp; Trajectory.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SCREEN 5: MOVEMENT ANALYSIS -->
+        <section id="screen-analysis" class="vt-screen">
+          <div class="vt-kpi-grid vt-kpi-grid-4">
+            <div class="vt-card vt-kpi-card">
+              <span class="vt-kpi-label">Selected Object ID</span>
+              <div id="anObjectId" class="vt-kpi-value vt-text-orange">--</div>
+              <div id="anObjectClass" class="vt-kpi-meta">Category: --</div>
+            </div>
+            <div class="vt-card vt-kpi-card">
+              <span class="vt-kpi-label">X Displacement</span>
+              <div id="anDx" class="vt-kpi-value">--</div>
+              <div class="vt-kpi-meta">Cumulative horizontal shift (px)</div>
+            </div>
+            <div class="vt-card vt-kpi-card">
+              <span class="vt-kpi-label">Y Displacement</span>
+              <div id="anDy" class="vt-kpi-value">--</div>
+              <div class="vt-kpi-meta">Cumulative vertical shift (px)</div>
+            </div>
+            <div class="vt-card vt-kpi-card">
+              <span class="vt-kpi-label">Movement Direction</span>
+              <div id="anDirection" class="vt-kpi-value vt-text-cyan">--</div>
+              <div id="anAngle" class="vt-kpi-meta">Orientation Angle: --</div>
+            </div>
+            <div class="vt-card vt-kpi-card">
+              <span class="vt-kpi-label">Pixel-Based Speed</span>
+              <div id="anSpeed" class="vt-kpi-value">--</div>
+              <div id="anPeakSpeed" class="vt-kpi-meta">Peak: --</div>
+            </div>
+            <div class="vt-card vt-kpi-card">
+              <span class="vt-kpi-label">Tracking Duration</span>
+              <div id="anDuration" class="vt-kpi-value">--</div>
+              <div id="anFrames" class="vt-kpi-meta">0 tracked frames</div>
+            </div>
+            <div class="vt-card vt-kpi-card">
+              <span class="vt-kpi-label">Current Coordinates</span>
+              <div id="anCoords" class="vt-kpi-value">--</div>
+              <div class="vt-kpi-meta">Image pixel coordinates (X, Y)</div>
+            </div>
+            <div class="vt-card vt-kpi-card">
+              <span class="vt-kpi-label">Total Path Distance</span>
+              <div id="anDistance" class="vt-kpi-value">--</div>
+              <div class="vt-kpi-meta">Integrated Euclidean path</div>
+            </div>
+          </div>
+
+          <div class="vt-grid-2">
+            <div class="vt-card">
+              <div class="vt-card-head">
+                <h3>X Displacement Over Time</h3>
+                <span class="vt-badge-soft vt-badge-blue">ΔX (px)</span>
+              </div>
+              <canvas id="anChartDx" width="520" height="220"></canvas>
+            </div>
+            <div class="vt-card">
+              <div class="vt-card-head">
+                <h3>Y Displacement Over Time</h3>
+                <span class="vt-badge-soft vt-badge-cyan">ΔY (px)</span>
+              </div>
+              <canvas id="anChartDy" width="520" height="220"></canvas>
+            </div>
+            <div class="vt-card">
+              <div class="vt-card-head">
+                <h3>Speed Over Time</h3>
+                <span class="vt-badge-soft vt-badge-orange">px / sec</span>
+              </div>
+              <canvas id="anChartSpeed" width="520" height="220"></canvas>
+            </div>
+            <div class="vt-card">
+              <div class="vt-card-head">
+                <h3>Direction Changes Over Time</h3>
+                <span class="vt-badge-soft vt-badge-green">Heading Angle (0–360°)</span>
+              </div>
+              <canvas id="anChartAngle" width="520" height="220"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <!-- SCREEN 6: TRAJECTORY VISUALIZATION -->
+        <section id="screen-trajectory" class="vt-screen">
+          <div class="vt-grid-tracking">
+            <div class="vt-card">
+              <div class="vt-card-head">
+                <div>
+                  <h3>2D Spatial Movement Trajectory</h3>
+                  <span class="vt-muted-sm">Distinct <strong class="vt-text-orange">Orange</strong> path with directional vectors</span>
+                </div>
+                <div class="vt-btn-row">
+                  <label class="vt-check">
+                    <input id="trajHeatmapToggle" type="checkbox" />
+                    <span>Density Heatmap</span>
+                  </label>
+                  <label class="vt-check">
+                    <input id="trajArrowsToggle" type="checkbox" checked />
+                    <span>Direction Arrows</span>
+                  </label>
+                </div>
+              </div>
+
+              <canvas id="trajCanvas2D" class="vt-traj-canvas" width="760" height="440"></canvas>
+
+              <div class="vt-timeline-bar">
+                <input id="trajReplaySlider" type="range" min="0" max="100" value="100" />
+                <div class="vt-timeline-meta">
+                  <span id="trajReplayLabel">Replay Frame: --</span>
+                  <span id="trajStartEndLabel">Start: -- → End: --</span>
+                </div>
+              </div>
+
+              <div class="vt-transport-row">
+                <div class="vt-btn-row">
+                  <button id="trajReplayBtn" class="vt-btn vt-btn-orange vt-btn-sm" type="button">
+                    <span data-icon="play"></span> Replay Trajectory
+                  </button>
+                  <button id="trajResetBtn" class="vt-btn vt-btn-ghost vt-btn-sm" type="button">Reset</button>
+                </div>
+                <div class="vt-legend-row">
+                  <span><i class="vt-swatch" style="background:#22C55E"></i> Start Position</span>
+                  <span><i class="vt-swatch" style="background:#F59E0B"></i> Selected Path &amp; End</span>
+                  <span><i class="vt-swatch" style="background:#06B6D4"></i> Heading Vectors</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="vt-card">
+              <div class="vt-card-head">
+                <h3>Position Coordinates Log</h3>
+                <span id="trajTargetBadge" class="vt-badge-soft vt-badge-orange">ID 1</span>
+              </div>
+              <div class="vt-meta-grid vt-mb-12">
+                <div class="vt-meta-tile">
+                  <span>Start Position</span>
+                  <strong id="trajStartCoord">--</strong>
+                </div>
+                <div class="vt-meta-tile">
+                  <span>End Position</span>
+                  <strong id="trajEndCoord">--</strong>
+                </div>
+              </div>
+              <div class="vt-table-wrap vt-table-scroll">
+                <table class="vt-table">
+                  <thead>
+                    <tr>
+                      <th>Frame</th>
+                      <th>X (px)</th>
+                      <th>Y (px)</th>
+                      <th>Dir</th>
+                      <th>Speed</th>
+                    </tr>
+                  </thead>
+                  <tbody id="trajCoordsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SCREEN 7: REPORTS & EVALUATION -->
+        <section id="screen-reports" class="vt-screen">
+          <div class="vt-report-header vt-card">
+            <div>
+              <span class="vt-pill-tag">EVALUATION &amp; EXPORT</span>
+              <h2>Tracking Performance &amp; Accuracy Report</h2>
+              <p class="vt-muted-sm">Combines live session telemetry with MOT-style evaluator metrics (<code>src/evaluator.py</code>). Reference benchmark baselines are clearly labeled.</p>
+            </div>
+            <div class="vt-btn-row">
+              <button id="exportCsvBtn" class="vt-btn vt-btn-primary" type="button">
+                <span data-icon="download"></span> Download CSV Report
+              </button>
+              <button id="exportPdfBtn" class="vt-btn vt-btn-cyan" type="button">
+                <span data-icon="printer"></span> Export PDF Report
+              </button>
+            </div>
+          </div>
+
+          <div class="vt-kpi-grid vt-kpi-grid-3">
+            <div class="vt-card vt-kpi-card">
+              <span class="vt-kpi-label">Tracking Accuracy (MOTA / IDF1)</span>
+              <div id="repAccuracy" class="vt-kpi-value vt-text-green">--</div>
+              <div class="vt-kpi-meta">Prototype benchmark reference</div>
+            </div>
+            <div class="vt-card vt-kpi-card">
+              <span class="vt-kpi-label">Mean Detection Confidence</span>
+              <div id="repConfidence" class="vt-kpi-value vt-text-cyan">--</div>
+              <div class="vt-kpi-meta">Measured across detected frames</div>
+            </div>
+            <div class="vt-card vt-kpi-card">
+              <span class="vt-kpi-label">ID Switches</span>
+              <div id="repIdSwitches" class="vt-kpi-value">--</div>
+              <div class="vt-kpi-meta">Vector Re-ID recovery active</div>
+            </div>
+            <div class="vt-card vt-kpi-card">
+              <span class="vt-kpi-label">Tracking Duration</span>
+              <div id="repDuration" class="vt-kpi-value">--</div>
+              <div class="vt-kpi-meta">Continuous target coverage</div>
+            </div>
+            <div class="vt-card vt-kpi-card">
+              <span class="vt-kpi-label">Tracking Consistency</span>
+              <div id="repConsistency" class="vt-kpi-value vt-text-orange">--</div>
+              <div class="vt-kpi-meta">Valid frames / target span</div>
+            </div>
+            <div class="vt-card vt-kpi-card">
+              <span class="vt-kpi-label">Processing Time / Throughput</span>
+              <div id="repProcTime" class="vt-kpi-value">--</div>
+              <div class="vt-kpi-meta">Inference + ByteTrack + Kinematics</div>
+            </div>
+          </div>
+
+          <div class="vt-grid-2">
+            <div class="vt-card">
+              <div class="vt-card-head">
+                <h3>Evaluator Metrics Comparison (Reference vs. Current)</h3>
+                <span class="vt-badge-soft vt-badge-blue">MOT Metrics</span>
+              </div>
+              <canvas id="repEvalChart" width="520" height="240"></canvas>
+            </div>
+            <div class="vt-card">
+              <div class="vt-card-head">
+                <h3>Frame Consistency &amp; Speed Profile</h3>
+                <span class="vt-badge-soft vt-badge-orange">Selected Target</span>
+              </div>
+              <canvas id="repPerfChart" width="520" height="240"></canvas>
+            </div>
+          </div>
+
+          <div class="vt-card">
+            <div class="vt-card-head">
+              <h3>Telemetry Export Preview</h3>
+              <span class="vt-muted-sm">First 20 rows of exported CSV telemetry</span>
+            </div>
+            <div class="vt-table-wrap">
+              <table class="vt-table">
+                <thead>
+                  <tr>
+                    <th>Frame</th>
+                    <th>Track ID</th>
+                    <th>Class</th>
+                    <th>Center (X, Y)</th>
+                    <th>ΔX, ΔY</th>
+                    <th>Angle</th>
+                    <th>Direction</th>
+                    <th>Speed (px/s)</th>
+                  </tr>
+                </thead>
+                <tbody id="repTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SCREEN 8: SETTINGS -->
+        <section id="screen-settings" class="vt-screen">
+          <div class="vt-grid-2">
+            <div class="vt-card">
+              <div class="vt-card-head">
+                <h3>YOLO Model &amp; Detection Configuration</h3>
+                <span class="vt-badge-soft vt-badge-blue">configs/default.yaml</span>
+              </div>
+              <div class="vt-settings-stack">
+                <div class="vt-field">
+                  <label for="setWeights">YOLO Model Weights</label>
+                  <input id="setWeights" class="vt-input" type="text" value="yolo11n.pt" />
+                </div>
+                <div class="vt-form-grid">
+                  <div class="vt-field">
+                    <label for="setConf">Confidence Threshold</label>
+                    <input id="setConf" class="vt-input" type="number" step="0.05" min="0.1" max="0.95" value="0.40" />
+                  </div>
+                  <div class="vt-field">
+                    <label for="setIou">IoU Threshold</label>
+                    <input id="setIou" class="vt-input" type="number" step="0.05" min="0.1" max="0.95" value="0.50" />
+                  </div>
+                </div>
+                <div class="vt-field">
+                  <label for="setDevice">Compute Device</label>
+                  <select id="setDevice" class="vt-select">
+                    <option value="auto">Auto (CUDA if available, else CPU)</option>
+                    <option value="cpu">CPU</option>
+                    <option value="0">CUDA GPU:0</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="vt-card">
+              <div class="vt-card-head">
+                <h3>Tracker &amp; Kinematics Parameters</h3>
+                <span class="vt-badge-soft vt-badge-cyan">ByteTrack / BoT-SORT</span>
+              </div>
+              <div class="vt-settings-stack">
+                <div class="vt-form-grid">
+                  <div class="vt-field">
+                    <label for="setTracker">Tracker Algorithm</label>
+                    <select id="setTracker" class="vt-select">
+                      <option value="bytetrack">ByteTrack</option>
+                      <option value="botsort">BoT-SORT</option>
+                    </select>
+                  </div>
+                  <div class="vt-field">
+                    <label for="setMaxLost">Max Lost Frames</label>
+                    <input id="setMaxLost" class="vt-input" type="number" min="1" max="150" value="30" />
+                  </div>
+                </div>
+                <div class="vt-form-grid">
+                  <div class="vt-field">
+                    <label for="setReidSim">Re-ID Cosine Threshold</label>
+                    <input id="setReidSim" class="vt-input" type="number" step="0.05" min="0.1" max="0.99" value="0.65" />
+                  </div>
+                  <div class="vt-field">
+                    <label for="setReidRadius">Re-ID Search Radius (px)</label>
+                    <input id="setReidRadius" class="vt-input" type="number" step="10" min="20" max="500" value="120" />
+                  </div>
+                </div>
+                <div class="vt-form-grid">
+                  <div class="vt-field">
+                    <label for="setEma">Speed EMA Alpha</label>
+                    <input id="setEma" class="vt-input" type="number" step="0.05" min="0.05" max="1.0" value="0.30" />
+                  </div>
+                  <div class="vt-field">
+                    <label for="setTrailLen">Visual Trail Length</label>
+                    <input id="setTrailLen" class="vt-input" type="number" min="5" max="200" value="40" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="vt-card vt-mt-16">
+            <div class="vt-card-head">
+              <div>
+                <h3>Save &amp; Sync Configuration</h3>
+                <span class="vt-muted-sm">Persists changes directly to <code>configs/default.yaml</code> via FastAPI</span>
+              </div>
+              <div class="vt-btn-row">
+                <button id="resetSettingsBtn" class="vt-btn vt-btn-ghost" type="button">Reload from Server</button>
+                <button id="saveSettingsBtn" class="vt-btn vt-btn-primary" type="button">Save Settings</button>
+              </div>
+            </div>
+            <div id="settingsSaveMsg" class="vt-muted-sm"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="/static/js/icons.js"></script>
+  <script src="/static/js/sample_data.js"></script>
+  <script src="/static/js/charts.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
