@@ -1,0 +1,30 @@
+model:
+  weights: yolo11n.pt
+  conf_threshold: 0.4
+  iou_threshold: 0.5
+  device: auto
+  target_classes:
+  - person
+  - car
+  - truck
+  - bus
+  - motorcycle
+  - drone
+tracker:
+  type: bytetrack
+  max_lost_frames: 30
+  reid_similarity_threshold: 0.65
+  reid_search_radius_px: 120
+video:
+  resize_width: 1280
+  resize_height: 720
+  denoise: false
+  normalize_contrast: false
+  save_video: true
+kinematics:
+  ema_alpha: 0.3
+  min_move_px: 1.5
+  trail_length: 40
+ui:
+  show_other_objects: false
+  debug_mode: false
